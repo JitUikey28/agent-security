@@ -1,0 +1,39 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+venv/
+
+# Experiment outputs — commit selectively after milestones
+experiments/results/*.json
+# But DO track milestone summary CSVs and key result files:
+!experiments/results/MILESTONE_*.json
+
+# ChromaDB local storage
+chroma_data/
+.chroma/
+chroma_db/
+
+# Generated figures (large binary — regenerate with --figures)
+experiments/results/figures/*.pdf
+experiments/results/figures/*.png
+
+# Jupyter
+.ipynb_checkpoints/
+experiments/notebooks/.ipynb_checkpoints/
+
+# Docker
+*.log
+
+# macOS
+.DS_Store
+
+# Paper build artifacts
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.bbl
+paper/*.blg
+paper/*.pdf

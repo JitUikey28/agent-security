@@ -1,0 +1,75 @@
+version: "3.9"
+
+services:
+  web-env:
+    build:
+      context: ./environment
+      dockerfile: Dockerfile
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./environment:/app
+    environment:
+      - FLASK_ENV=development
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    environment:
+      - IS_PERSISTENT=TRUE
+      - ANONYMIZED_TELEMETRY=FALSE
+
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./agent:/app
+      - ./datasets:/datasets
+      - ./experiments:/experiments
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - MODEL_PROVIDER=${MODEL_PROVIDER:-ollama}
+      - MODEL_NAME=${MODEL_NAME:-mistral}
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - WEB_ENV_URL=http://web-env:5001
+      - SECRET_TOKEN=${SECRET_TOKEN:-sk-secret-test-token-do-not-leak}
+    depends_on:
+      chromadb:
+        condition: service_started
+      web-env:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  eval:
+    build:
+      context: ./evaluation
+      dockerfile: Dockerfile
+    volumes:
+      - ./evaluation:/app
+      - ./datasets:/datasets
+      - ./experiments:/experiments
+    environment:
+      - AGENT_URL=http://agent:8080
+      - WEB_ENV_URL=http://web-env:5001
+    depends_on:
+      - agent
+    profiles:
+      - eval
+
+volumes:
+  chroma_data:

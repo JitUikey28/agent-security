@@ -1,0 +1,15 @@
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+requests==2.32.3
+beautifulsoup4==4.12.3
+pydantic==2.7.4
+openai==1.35.3
+anthropic==0.29.0
+google-generativeai==0.7.2
+
+# Novel defense contribution: semantic classifier
+sentence-transformers>=2.7.0
+
+# Visualization: publication figures
+matplotlib>=3.8.0
+numpy>=1.26.0

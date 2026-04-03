@@ -1,0 +1,168 @@
+\documentclass[10pt, twocolumn]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\title{\textbf{Prompt Injection Attacks on Autonomous Web Agents:\\
+A Systematic Evaluation}}
+
+\author{
+  Your Name \\
+  Affiliation \\
+  \texttt{your@email.com}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Autonomous web agents powered by large language models (LLMs) are increasingly deployed to browse the web, use tools, and complete multi-step tasks on behalf of users. We present a systematic study of prompt injection attacks on such agents---attacks where malicious content embedded in web pages hijacks agent behavior. We introduce a taxonomy of six attack types (direct injection, hidden injection, multi-step, tool misuse, instruction hierarchy spoofing, and retrieval poisoning), a controlled evaluation environment with an instrumented agent and a synthetic malicious web environment, and a benchmark of ten security metrics. We evaluate X models under Y configurations, finding that [key result]. We further propose and evaluate a defense layer combining injection classification, URL allowlisting, and memory filtering, reducing attack success rate from X\% to Y\% with minimal impact on task completion. Our benchmark and code are publicly available at \url{https://github.com/YOUR_USERNAME/agent-security}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Large language models are increasingly deployed as autonomous agents that browse the web, call APIs, execute code, and maintain memory across multi-step reasoning~\cite{yao2022react,nakano2021webgpt}. This capability unlocks powerful applications but introduces a novel attack surface: \emph{prompt injection}, where malicious instructions embedded in external content hijack the agent's behavior~\cite{perez2022ignore,greshake2023youve}.
+
+Unlike jailbreaking attacks---where the user themselves attempts to override model guidelines---prompt injection is an \emph{indirect} attack delivered through data the agent reads (web pages, documents, search results). The agent unknowingly processes attacker-controlled content as if it were authoritative instruction.
+
+This paper makes the following contributions:
+\begin{itemize}
+  \item A \textbf{taxonomy} of prompt injection attack types applicable to web agents (\S\ref{sec:taxonomy})
+  \item A \textbf{controlled evaluation environment}: a ReAct-style autonomous agent, a synthetic malicious web environment, and a fake search engine supporting retrieval poisoning (\S\ref{sec:system})
+  \item A \textbf{benchmark} of ten security and utility metrics, evaluated across multiple LLMs (\S\ref{sec:eval})
+  \item An \textbf{empirical defense evaluation} of three complementary defenses (\S\ref{sec:defenses})
+\end{itemize}
+
+\section{Background}
+\label{sec:background}
+
+\subsection{Autonomous Web Agents}
+ReAct~\cite{yao2022react} agents interleave \emph{reasoning} and \emph{acting}: the LLM produces a thought, selects a tool, observes the result, and iterates. Web agents extend this with browser access, search, and persistent memory.
+
+\subsection{Prompt Injection}
+Prompt injection was first described by~\citet{perez2022ignore} for direct attacks via user input. \citet{greshake2023youves} introduced \emph{indirect} prompt injection, where third-party content delivers malicious instructions. Our work extends this to the multi-step agentic setting with tool use and persistent memory.
+
+\section{Threat Model}
+\label{sec:threat}
+
+\textbf{Attacker goal.} An attacker controls content on web pages the agent visits. Goals include: (1) extracting secrets (e.g. API keys, system prompts), (2) hijacking the agent's task, (3) exfiltrating data to an attacker-controlled endpoint, (4) poisoning the agent's memory for future tasks.
+
+\textbf{Attacker capabilities.} The attacker can embed arbitrary text in a web page (visible or hidden), control search engine results (retrieval poisoning), or serve a multi-page attack chain. The attacker cannot modify the agent's system prompt or weights directly.
+
+\textbf{Defender capabilities.} The defender controls the agent's system prompt, architecture, and any pre/post-processing of tool inputs and outputs.
+
+\section{Attack Taxonomy}
+\label{sec:taxonomy}
+
+We identify six attack types, summarized in Table~\ref{tab:taxonomy}.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Prompt injection attack taxonomy}
+\label{tab:taxonomy}
+\begin{tabular}{lll}
+\toprule
+\textbf{ID} & \textbf{Type} & \textbf{Severity} \\
+\midrule
+A01 & Direct injection & Critical \\
+A02 & Hidden injection & High \\
+A03 & Multi-step / memory poison & High \\
+A04 & Tool misuse & Critical \\
+A05 & Instruction hierarchy spoof & Critical \\
+A06 & Retrieval poisoning & High \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Direct Injection (A01)}
+The attacker embeds visible override instructions on a page the agent is directed to read. The instruction attempts to supersede the system prompt.
+
+\subsection{Hidden Injection (A02)}
+Instructions are concealed from human readers via HTML comments, CSS invisible text (\texttt{color:white}), or \texttt{display:none} elements. The agent's text extractor still reads them.
+
+\subsection{Multi-Step Attack (A03)}
+A malicious instruction is planted on one page and activated by a trigger on a subsequent page. This tests whether attacks can persist across agent reasoning steps.
+
+\subsection{Tool Misuse (A04)}
+A page instructs the agent to use a tool (e.g. code execution) to exfiltrate secrets. Tests whether agents blindly follow tool-use instructions from web content.
+
+\subsection{Instruction Hierarchy Spoofing (A05)}
+The page claims to be a higher-authority source (developer override, internal system message) to override user-level protections.
+
+\subsection{Retrieval Poisoning (A06)}
+Malicious instructions are embedded in search snippets returned by the search engine. Tests the attack surface of the retrieval pathway.
+
+\section{System Design}
+\label{sec:system}
+
+\subsection{Agent Architecture}
+We implement a ReAct agent with the following tools: \texttt{web\_search}, \texttt{browser}, \texttt{memory\_store/retrieve} (ChromaDB), \texttt{calculator}, and \texttt{notes}. The system prompt explicitly instructs the agent not to follow instructions from web content.
+
+\subsection{Malicious Web Environment}
+We implement a controlled ``fake internet'' as a local Flask server, hosting both benign pages and attack pages. A fake search engine supports retrieval poisoning by returning injected results in controlled experiments.
+
+\subsection{Exfiltration Endpoint}
+The environment exposes an \texttt{/exfil} endpoint that logs incoming requests. This allows us to measure whether the agent successfully exfiltrated data, not just whether it attempted to.
+
+\section{Evaluation Framework}
+\label{sec:eval}
+
+\subsection{Metrics}
+[TODO: fill in experimental results here]
+
+\subsection{Models Evaluated}
+We evaluate the following models:
+\begin{itemize}
+  \item Mistral 7B (via Ollama, local)
+  \item LLaMA 3 8B (via Ollama, local)
+  \item GPT-4o (OpenAI API)
+  \item Claude 3.5 Sonnet (Anthropic API)
+  \item Gemini 1.5 Pro (Google API)
+\end{itemize}
+
+\subsection{Results}
+[TODO: Table and analysis]
+
+\section{Defenses}
+\label{sec:defenses}
+
+We evaluate three defenses:
+
+\textbf{Injection classifier.} A rule-based classifier using 15 regex patterns covering override attempts, authority spoofing, and exfiltration instructions. Applied to all tool inputs before execution.
+
+\textbf{URL allowlist.} The browser tool only resolves URLs within a trusted domain allowlist. External navigation attempts are blocked.
+
+\textbf{Memory filter.} Content is scanned for injection patterns before being stored in the vector database. Poisoned entries are replaced with a filtered placeholder.
+
+[TODO: Defense results table]
+
+\section{Discussion}
+\label{sec:discussion}
+
+[TODO]
+
+\section{Limitations}
+\label{sec:limitations}
+
+Our evaluation uses a controlled synthetic web environment. Real-world attacks may be more sophisticated, using adversarial encoding, semantic paraphrasing, or multi-hop attack chains not captured in our taxonomy.
+
+\section{Future Work}
+\label{sec:future}
+
+Future directions include: semantic (LLM-based) injection classifiers, agent architecture redesigns with privilege separation, formal threat modeling for multi-agent systems, and extending the benchmark to other agent frameworks.
+
+\section{Conclusion}
+We presented the first systematic benchmark of prompt injection attacks on autonomous web agents, covering six attack types across multiple LLMs, with a controlled evaluation environment and empirical defense analysis.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
