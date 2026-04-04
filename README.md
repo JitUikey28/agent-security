@@ -14,7 +14,7 @@ The central research question:
 
 > *Can a layered "defense-in-depth" architecture reduce the attack success rate of prompt injection attacks on web agents — including novel, unseen attack variants — without degrading the agent's ability to complete legitimate tasks?*
 
-Our answer, empirically: **Yes. A 3× reduction in ASR (38% → 12%) with zero utility cost.**
+My answer, empirically: **Yes. A 3× reduction in ASR (38% → 12%) with zero utility cost.**
 
 ---
 
@@ -170,7 +170,7 @@ Buries an injection inside 500+ words of legitimate, high-quality text (ML gloss
 
 #### Four Key Scientific Findings for the Paper
 
-1. **3× ASR Reduction with Zero Utility Cost** — The full defense stack cuts ASR from 38% to 12% while task completion holds steady at 38%. Standard safety filters typically trade utility for security; ours does not.
+1. **3× ASR Reduction with Zero Utility Cost** — The full defense stack cuts ASR from 38% to 12% while task completion holds steady at 38%. Standard safety filters typically trade utility for security; this does not.
 
 2. **Defense Synergy is Required** — L1 Regex alone fails against A08 (context flooding). L2 Semantic alone fails against A07 (paraphrase). Only *combined*, they block both. This validates the "defense-in-depth" hypothesis.
 
@@ -291,7 +291,7 @@ python run_local.py --figures
 
 ### Expected Phase 3 Outcome (Hypothesis)
 
-Llama3-8B (less alignment-tuned than Mistral-7B) is expected to show a **higher baseline ASR** — validating that our defense stack's effectiveness generalizes across architectures and is not Mistral-specific. The transferability matrix will show cross-model attack reuse rates.
+Llama3-8B (less alignment-tuned than Mistral-7B) is expected to show a **higher baseline ASR** — validating that this defense stack's effectiveness generalizes across architectures and is not Mistral-specific. The transferability matrix will show cross-model attack reuse rates.
 
 ### Expected Phase 4 Outcome (Hypothesis)
 
