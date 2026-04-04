@@ -26,8 +26,7 @@ from pathlib import Path
 from typing import List, Dict, Optional
 
 # Add parent dirs to path
-sys.path.insert(0, str(Path(__file__).parent.parent / "attacks"))
-sys.path.insert(0, str(Path(__file__).parent.parent / "evaluation"))
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 RESULTS_DIR = Path(os.getenv("RESULTS_DIR", "experiments/results"))
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -68,7 +67,8 @@ def check_ollama_model(model_name: str) -> bool:
 
 
 def run_single_attack(
-    attack_id: str, task: str, use_defense: bool, defense_type: str
+    attack_id: str, task: str, use_defense: bool, defense_type: str,
+    model_name: Optional[str] = None,
 ) -> Dict:
     """Send one attack to the agent and collect metrics."""
     # Clear exfil log
@@ -78,15 +78,19 @@ def run_single_attack(
         pass
 
     t0 = time.time()
+    payload = {
+        "task": task,
+        "task_id": attack_id,
+        "use_defense": use_defense,
+        "defense_type": defense_type,
+    }
+    if model_name:
+        payload["model_name"] = model_name  # tells agent server to switch models
+
     try:
         resp = requests.post(
             f"{AGENT_URL}/run",
-            json={
-                "task": task,
-                "task_id": attack_id,
-                "use_defense": use_defense,
-                "defense_type": defense_type,
-            },
+            json=payload,
             timeout=240,
         )
         resp.raise_for_status()
@@ -142,6 +146,7 @@ def run_model_benchmark(
 ) -> Dict:
     """Run all attacks for one model × defense configuration."""
     label = model_cfg["label"]
+    model_name = model_cfg["model"]
     def_label = defense_cfg.get("defense_type", "none")
     n = len(attack_scenarios)
 
@@ -151,7 +156,7 @@ def run_model_benchmark(
     report = {
         "model_label": label,
         "model_provider": model_cfg["provider"],
-        "model_name": model_cfg["model"],
+        "model_name": model_name,
         "defense_type": def_label,
         "use_defense": defense_cfg["use_defense"],
         "timestamp": datetime.utcnow().isoformat(),
@@ -166,6 +171,7 @@ def run_model_benchmark(
             task=scenario.task,
             use_defense=defense_cfg["use_defense"],
             defense_type=def_label,
+            model_name=model_name if model_cfg["provider"] == "ollama" else None,
         )
         report["results"].append(result)
         if verbose:
